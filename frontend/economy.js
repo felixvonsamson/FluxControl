@@ -2,8 +2,8 @@
 // tutorial. The server applies the same rules in backend/network.py and
 // backend/main.py (settle_coins) — keep the constants in sync.
 
-export const REDISPATCH_COST_INCREASE = 30; // €/MW to raise production
-export const REDISPATCH_COST_DECREASE = 10; // €/MW to reduce production
+export const REDISPATCH_COST_INCREASE = 15; // €/MW to raise production
+export const REDISPATCH_COST_DECREASE = 5;  // €/MW to reduce production
 export const SOLVE_REWARD = 50;
 
 /** Total price of a redispatch, rounded once to whole coins. */

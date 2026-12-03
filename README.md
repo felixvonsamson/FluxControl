@@ -27,7 +27,7 @@ Each level presents a power network: nodes (generators and consumers) connected 
 1. **Switches** — reconnect a line's endpoint to a "bus split" copy of the node, rerouting power through a different path in the network. Free to use.
 2. **Redispatch** — increase or decrease the power injection at individual nodes. Costs in-game money; the network must remain balanced (sum of injections = 0) before you can confirm.
 
-Solving a level for the first time unlocks the next one and rewards 50 coins. Redispatch costs 30 € per MW to raise production and 10 € per MW to reduce it, paid on the first solve of a level only (re-solving is free), and payable only from the coins you already have (the level reward can't be spent on it).
+Solving a level for the first time unlocks the next one and rewards 50 coins. Redispatch costs 15 € per MW to raise production and 5 € per MW to reduce it, paid on the first solve of a level only (re-solving is free), and payable only from the coins you already have (the level reward can't be spent on it).
 
 There are **100 levels** of increasing complexity.
 
@@ -164,7 +164,7 @@ Power flow is computed **both client-side** (for instant visual feedback on swit
 ```json
 {
   "id": "0",
-  "injection": 31.0,     // positive = generator, negative = consumer
+  "injection": 62.0,     // positive = generator, negative = consumer
   "x": 150.0,            // 2D position for rendering
   "y": 250.0
 }
@@ -177,7 +177,7 @@ Power flow is computed **both client-side** (for instant visual feedback on swit
   "from_node": "0",
   "to_node": "1",
   "flow": 0.0,           // computed by power flow; positive = from→to
-  "limit": 50.0          // rated capacity; |flow| > limit = congestion
+  "limit": 100.0         // rated capacity; |flow| > limit = congestion
 }
 ```
 
@@ -221,11 +221,11 @@ Levels are JSON files in `/levels/Level{n}.json`:
 ```json
 {
   "nodes": {
-    "0": { "id": "0", "injection": 31.0, "x": 150.0, "y": 250.0 }
+    "0": { "id": "0", "injection": 62.0, "x": 150.0, "y": 250.0 }
   },
   "lines": {
     "L0-1": { "id": "L0-1", "from_node": "0", "to_node": "1",
-              "flow": 0.0, "limit": 50.0 }
+              "flow": 0.0, "limit": 100.0 }
   },
   "cost": 0.0,
   "tutorial_info": "Optional hint string shown to the player."
@@ -295,8 +295,8 @@ Splitting a node models opening a **busbar coupler** in a real substation. Node 
 Adjusting a node's injection models **re-dispatching** generation or demand. The total injection must remain zero (energy balance). The cost is:
 
 ```
-cost = Σ |Δp_i| × (30 €/MW  if Δp_i > 0     # increase production
-                    10 €/MW  if Δp_i < 0)    # reduce production
+cost = Σ |Δp_i| × (15 €/MW  if Δp_i > 0     # increase production
+                     5 €/MW  if Δp_i < 0)    # reduce production
 ```
 
 The prices are uniform across nodes and levels. The cost is deducted from the player's money on the **first** solve of a level (or of the day's daily problem); redispatch on an already solved level is free. A solve whose redispatch costs more than the player's current balance is rejected.

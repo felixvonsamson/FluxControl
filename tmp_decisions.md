@@ -1,11 +1,11 @@
 # tmp — backend refactor decisions (2026-07-01)
 
 ## Constants (network.py)
-- `SCALING_TARGET = 54` — max flow scaled to this % of line limit
-- `MIN_MAX_FLOW_BEFORE_SCALING = 30` — below this, scaling factor is too extreme, regenerate
+- `SCALING_TARGET = 108` — max flow scaled to this value (108% of the line limit)
+- `MIN_MAX_FLOW_BEFORE_SCALING = 60` — below this, scaling factor is too extreme, regenerate
 - `EDGE_REDUCTION_FACTOR = 0.85` — fraction of Delaunay edges kept after pruning
 - `HIGH_DEGREE_NODE_FACTOR = 0.1` — fraction of highest-degree nodes whose edges are never pruned
-- `DEFAULT_LINE_LIMIT = 50.0` — line capacity (MW), uniform for now (varied limits deferred)
+- `DEFAULT_LINE_LIMIT = 100.0` — line capacity (MW), uniform for now (varied limits deferred)
 - `SOLVER_TIMEOUT_SECONDS = 10`
 - `MAX_GENERATION_RETRIES = 10`
 

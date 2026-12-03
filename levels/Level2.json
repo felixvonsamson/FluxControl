@@ -2,31 +2,31 @@
     "nodes": {
         "0": {
             "id": "0",
-            "injection": 100.0,
+            "injection": 200.0,
             "x": 100.0,
             "y": 250.0
         },
         "1": {
             "id": "1",
-            "injection": 50.0,
+            "injection": 100.0,
             "x": 250.0,
             "y": 100.0
         },
         "2": {
             "id": "2",
-            "injection": -110,
+            "injection": -220,
             "x": 400.0,
             "y": 250.0
         },
         "3": {
             "id": "3",
-            "injection": 50.0,
+            "injection": 100.0,
             "x": 250.0,
             "y": 400.0
         },
         "4": {
             "id": "4",
-            "injection": -90.0,
+            "injection": -180.0,
             "x": 250.0,
             "y": 250.0
         }
@@ -37,59 +37,59 @@
             "from_node": "0",
             "to_node": "1",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         },
         "L0-3": {
             "id": "L0-3",
             "from_node": "0",
             "to_node": "3",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         },
         "L0-4": {
             "id": "L0-4",
             "from_node": "0",
             "to_node": "4",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         },
         "L1-2": {
             "id": "L1-2",
             "from_node": "1",
             "to_node": "2",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         },
         "L1-4": {
             "id": "L1-4",
             "from_node": "1",
             "to_node": "4",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         },
         "L2-3": {
             "id": "L2-3",
             "from_node": "2",
             "to_node": "3",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         },
         "L2-4": {
             "id": "L2-4",
             "from_node": "2",
             "to_node": "4",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         },
         "L3-4": {
             "id": "L3-4",
             "from_node": "3",
             "to_node": "4",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         }
     },
     "cost": 0.0,
-    "tutorial_info": "Try making a direct link between the largest producer (100) and the largest consumer (-110) by putting both horizontal lines on the bypass bus bar in the central node. Can you make sense of what is happening?",
+    "tutorial_info": "Try making a direct link between the largest producer (200) and the largest consumer (-220) by putting both horizontal lines on the bypass bus bar in the central node. Can you make sense of what is happening?",
     "difficulty": "Easy"
 }

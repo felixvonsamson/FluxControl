@@ -20,12 +20,12 @@ from backend.schemas import Line, NetworkState, Node, TopologyChangeRequest
 
 
 def ring() -> NetworkState:
-    """Level 1's shape: a balanced 4-cycle. 0(31) - 1(49) - 2(-90) - 3(10)."""
+    """Level 1's shape: a balanced 4-cycle. 0(62) - 1(98) - 2(-180) - 3(20)."""
     nodes = {
-        "0": Node(id="0", injection=31, x=150, y=250),
-        "1": Node(id="1", injection=49, x=250, y=150),
-        "2": Node(id="2", injection=-90, x=350, y=250),
-        "3": Node(id="3", injection=10, x=250, y=350),
+        "0": Node(id="0", injection=62, x=150, y=250),
+        "1": Node(id="1", injection=98, x=250, y=150),
+        "2": Node(id="2", injection=-180, x=350, y=250),
+        "3": Node(id="3", injection=20, x=250, y=350),
     }
     lines = {
         "L0-1": Line(id="L0-1", from_node="0", to_node="1"),
@@ -77,9 +77,9 @@ def test_line_opened_at_both_ends_is_a_dead_island():
     resolved = resolve_dead_islands(state)
     assert resolved is not None
     assert resolved.lines["L0b-1b"].flow == 0
-    assert abs(resolved.lines["L0-3"].flow - 31) < 1e-9
-    assert abs(resolved.lines["L1-2"].flow - 49) < 1e-9
-    assert abs(resolved.lines["L2-3"].flow + 41) < 1e-9
+    assert abs(resolved.lines["L0-3"].flow - 62) < 1e-9
+    assert abs(resolved.lines["L1-2"].flow - 98) < 1e-9
+    assert abs(resolved.lines["L2-3"].flow + 82) < 1e-9
     assert resolved.cost == 0
 
 

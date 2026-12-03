@@ -22,13 +22,14 @@ logger = logging.getLogger(__name__)
 
 # --- Generator / solver constants ---
 
-# Flow target when scaling injections: max flow will be set to this % of DEFAULT_LINE_LIMIT.
+# Flow target (MW) when scaling injections: the max flow is set to this value,
+# i.e. 108% of DEFAULT_LINE_LIMIT.
 # Must be > DEFAULT_LINE_LIMIT to guarantee at least one overloaded line.
-SCALING_TARGET = 54
+SCALING_TARGET = 108
 
 # Minimum max-flow before scaling is considered meaningful. Below this the
 # scaling factor becomes extreme (> 1.8×) and produces unrealistic injections.
-MIN_MAX_FLOW_BEFORE_SCALING = 30
+MIN_MAX_FLOW_BEFORE_SCALING = 60
 
 # Fraction of edges kept after pruning the Delaunay triangulation.
 EDGE_REDUCTION_FACTOR = 0.85
@@ -37,7 +38,7 @@ EDGE_REDUCTION_FACTOR = 0.85
 HIGH_DEGREE_NODE_FACTOR = 0.1
 
 # Capacity limit assigned to every line (MW).
-DEFAULT_LINE_LIMIT = 50.0
+DEFAULT_LINE_LIMIT = 100.0
 
 # Hard wall-clock timeout for the solver (seconds).
 SOLVER_TIMEOUT_SECONDS = 10
@@ -47,8 +48,8 @@ MAX_GENERATION_RETRIES = 10
 
 # Uniform redispatch prices (€/MW) and the coin reward for a first solve.
 # Keep in sync with frontend/economy.js.
-REDISPATCH_COST_INCREASE = 30
-REDISPATCH_COST_DECREASE = 10
+REDISPATCH_COST_INCREASE = 15
+REDISPATCH_COST_DECREASE = 5
 SOLVE_REWARD = 50
 
 
@@ -196,7 +197,7 @@ def _generate_once(num_nodes: int, width: float, height: float):
                     break
 
     # Assign random injections to nodes
-    raw = [random.uniform(-100, 100) for _ in range(len(points))]
+    raw = [random.uniform(-200, 200) for _ in range(len(points))]
 
     pos_sum = sum(x for x in raw if x > 0)
     neg_sum = -sum(x for x in raw if x < 0)

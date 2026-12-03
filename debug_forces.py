@@ -26,7 +26,7 @@ for u, v in edges:
     adjacency[u].add(v); adjacency[v].add(u)
 
 nodes = {str(i): Node(id=str(i), x=x, y=y) for i, (x, y) in enumerate(points)}
-lines = {f"L{u}-{v}": Line(id=f"L{u}-{v}", from_node=str(u), to_node=str(v), flow=0, limit=50)
+lines = {f"L{u}-{v}": Line(id=f"L{u}-{v}", from_node=str(u), to_node=str(v), flow=0, limit=100)
          for u in adjacency for v in adjacency[u] if u < v}
 network = NetworkState(nodes=nodes, lines=lines)
 
