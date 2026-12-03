@@ -2,6 +2,7 @@ import { Container, Graphics, Text, Circle, ColorMatrixFilter } from 'pixi.js';
 import { config } from '../config.js';
 import { deadIslandNodeIds, faultSites } from './powerFlow.js';
 import { createFaultField } from './faultField.js';
+import { SWITCH_OFFSET } from '../camera.js';
 
 // Opacity of dead islands (lines, labels, bypass rings) so the live grid stands out.
 const DEAD_ALPHA = 0.3;
@@ -25,7 +26,7 @@ export const SPLIT_SCALE = 0.8;
  * @returns {{ container, particles, uiElements, overloadedGfx, faultField }}
  *   - container:    add to world / overviewWorld
  *   - particles:    animate in ticker  { gfx, from, to, t, speed, color }
- *   - uiElements:   inverse-scale each tick so they stay pixel-constant at any zoom
+ *   - uiElements:   sized (and switches placed) each tick by updateBoardElements
  *   - overloadedGfx pulse alpha in ticker when there are overloaded lines
  */
 export function createNetwork(mode, network, callbacks = {}, overview = false, view = {}) {
@@ -169,8 +170,14 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
         const isB = (end === 'from' ? from : to).id.includes('b');
         const sw = makeSwitch(isB, reconnecting.has(line.id + '_' + end));
 
-        sw.x = end === 'from' ? from.x + nx * 15 : to.x - nx * 15;
-        sw.y = end === 'from' ? from.y + ny * 15 : to.y - ny * 15;
+        // Placed along the line by updateBoardElements (camera.js) each frame:
+        // the distance from the bus depends on the zoom.
+        const bus = end === 'from' ? from : to;
+        const sign = end === 'from' ? 1 : -1;
+        sw._anchor = { x: bus.x, y: bus.y };
+        sw._dir = { x: nx * sign, y: ny * sign };
+        sw.x = bus.x + sw._dir.x * SWITCH_OFFSET;
+        sw.y = bus.y + sw._dir.y * SWITCH_OFFSET;
 
         sw.eventMode = 'static';
         sw.cursor = 'pointer';

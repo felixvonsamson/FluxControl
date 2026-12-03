@@ -6,6 +6,7 @@ import { createNetwork } from './network/createNetwork.js';
 import { applyTransfer, nextPair } from './network/redispatch.js';
 import { initRedispatchScale } from './ui/redispatchScale.js';
 import { stashGameState } from './tutorialSession.js';
+import { createCamera, networkBounds, switchOffset, uiScale, updateBoardElements } from './camera.js';
 
 // ── Tutorial network ──────────────────────────────────────────────────
 // Line limits will be tuned later; for now all 100 (same as game default).
@@ -98,7 +99,7 @@ const CTRL = [
 
 let step = 0;
 const stepSnapshots = {};  // network JSON snapshots indexed by step, for Back navigation
-let app, world, ctx, callbacks;
+let app, world, camera, ctx, callbacks;
 const settings = { mode: 'switches', pair: [] };
 let tutHighlightGfx = null;  // overlay for pulsing circles (on app.stage)
 let tutAnimType = null;      // 'bypass1' | 'bypass2' | null
@@ -124,8 +125,9 @@ function getSwitchPos(network, switchId) {
   if (!from || !to) return null;
   const dx = to.x - from.x, dy = to.y - from.y;
   const len = Math.hypot(dx, dy) || 1;
-  if (end === 'from') return { x: from.x + (dx / len) * 15, y: from.y + (dy / len) * 15 };
-  return { x: to.x - (dx / len) * 15, y: to.y - (dy / len) * 15 };
+  const d = switchOffset(world.scale.x); // same placement as the switch markers
+  if (end === 'from') return { x: from.x + (dx / len) * d, y: from.y + (dy / len) * d };
+  return { x: to.x - (dx / len) * d, y: to.y - (dy / len) * d };
 }
 
 // ── Apply per-step UI rules ───────────────────────────────────────────
@@ -276,6 +278,8 @@ function updateAndRender() {
 
   world = new Container();
   app.stage.addChild(world);
+  camera = createCamera(app, world);
+  camera.attachControls(app.canvas);
 
   // Tutorial highlight overlay — first child of world so it renders behind the network.
   tutHighlightGfx = new Graphics();
@@ -369,16 +373,11 @@ function updateAndRender() {
       state.overloadedGfx.alpha = 0.7 + 0.3 * Math.sin(Date.now() * 0.01);
     }
 
-    // Constant-pixel UI elements
-    const inv = 1 / world.scale.x;
-    for (const el of state.uiElements) {
-      if (el._hoverTarget !== undefined) {
-        el._hoverScale += (el._hoverTarget - el._hoverScale) * 0.3;
-        el.scale.set(inv * el._hoverScale);
-      } else {
-        el.scale.set(inv);
-      }
-    }
+    // Zoom / pan limits (re-applied every frame so window resizes are covered)
+    camera.clamp();
+
+    // Size labels / switches for the zoom and place switches along their line
+    updateBoardElements(world, state.uiElements);
 
     // ── Tutorial highlight overlay ─────────────────────────────
     tutHighlightGfx.clear();
@@ -405,76 +404,11 @@ function updateAndRender() {
 
   });
 
-  // ── Zoom ─────────────────────────────────────────────────────
-  app.canvas.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    const rect = app.canvas.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const wx = (mouseX - world.x) / world.scale.x;
-    const wy = (mouseY - world.y) / world.scale.y;
-    const factor = Math.exp(-e.deltaY * 0.001);
-    const zoom = Math.max(0.5, Math.min(10, world.scale.x * factor));
-    world.scale.set(zoom);
-    world.x = mouseX - wx * zoom;
-    world.y = mouseY - wy * zoom;
-  }, { passive: false });
-
-  // ── Pan ──────────────────────────────────────────────────────
-  let dragging = false;
-  let dragMoved = false;
-  let dragStart = { x: 0, y: 0 };
-
-  app.canvas.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    dragMoved = false;
-    dragStart = { x: e.clientX - world.x, y: e.clientY - world.y };
-  });
-  app.canvas.addEventListener('pointermove', (e) => {
-    if (dragging) {
-      const nx = e.clientX - dragStart.x;
-      const ny = e.clientY - dragStart.y;
-      if (!dragMoved && Math.abs(nx - world.x) < 3 && Math.abs(ny - world.y) < 3) return;
-      dragMoved = true;
-      world.x = nx;
-      world.y = ny;
-    }
-    // Hover detection for disabled-switch tooltip
-    showSwitchTooltip(e);
-  });
-  app.canvas.addEventListener('pointerup', () => { dragging = false; });
+  // ── Disabled-switch hover tooltip (zoom / pan live in camera.js) ──
+  app.canvas.addEventListener('pointermove', showSwitchTooltip);
   app.canvas.addEventListener('pointerleave', () => {
-    dragging = false;
     document.getElementById('tutTooltip').style.display = 'none';
   });
-
-  // ── Pinch zoom ───────────────────────────────────────────────
-  let pinchDist0 = 0, pinchZoom0 = 1, pinchCenter = { x: 0, y: 0 };
-  app.canvas.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 2) return;
-    e.preventDefault();
-    const [t0, t1] = e.touches;
-    pinchDist0 = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-    pinchZoom0 = world.scale.x;
-    const rect = app.canvas.getBoundingClientRect();
-    const midX = (t0.clientX + t1.clientX) / 2 - rect.left;
-    const midY = (t0.clientY + t1.clientY) / 2 - rect.top;
-    pinchCenter = { x: (midX - world.x) / world.scale.x, y: (midY - world.y) / world.scale.y };
-  }, { passive: false });
-  app.canvas.addEventListener('touchmove', (e) => {
-    if (e.touches.length !== 2) return;
-    e.preventDefault();
-    const [t0, t1] = e.touches;
-    const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-    const zoom = Math.max(0.5, Math.min(10, pinchZoom0 * dist / pinchDist0));
-    const rect = app.canvas.getBoundingClientRect();
-    const midX = (t0.clientX + t1.clientX) / 2 - rect.left;
-    const midY = (t0.clientY + t1.clientY) / 2 - rect.top;
-    world.scale.set(zoom);
-    world.x = midX - pinchCenter.x * zoom;
-    world.y = midY - pinchCenter.y * zoom;
-  }, { passive: false });
-  app.canvas.addEventListener('touchend', () => { pinchDist0 = 0; });
 
   // ── Redispatch button hover tooltip ─────────────────────────
   const tooltip = document.getElementById('tutTooltip');
@@ -643,7 +577,7 @@ function showSwitchTooltip(e) {
   const rect = app.canvas.getBoundingClientRect();
   const wx = (e.clientX - rect.left - world.x) / world.scale.x;
   const wy = (e.clientY - rect.top - world.y) / world.scale.y;
-  const hitR = (config.sizes.switchRadius * 2.5) / world.scale.x; // matches switch hitArea radius
+  const hitR = (config.sizes.switchRadius * 2.5 * uiScale(world.scale.x)) / world.scale.x; // matches switch hitArea radius
 
   let nearDisabled = false;
   outer:
@@ -671,24 +605,9 @@ function showSwitchTooltip(e) {
 }
 
 function fitCamera(network) {
-  const nodes = Object.values(network.nodes);
-  const xs = nodes.map(n => n.x);
-  const ys = nodes.map(n => n.y);
-  const minX = Math.min(...xs), maxX = Math.max(...xs);
-  const minY = Math.min(...ys), maxY = Math.max(...ys);
-  const netW = (maxX - minX) || 1;
-  // Extend bottom bound by the 80-unit animation drop so it stays on screen
-  const effectiveMaxY = maxY + 80;
-  const netH = (effectiveMaxY - minY) || 1;
-  const pad = 120;
-  const zoom = Math.min(
-    (app.screen.width - pad * 2) / netW,
-    (app.screen.height - pad * 2) / netH,
-    4,
-  );
-  world.scale.set(zoom);
-  world.x = app.screen.width / 2 - ((minX + maxX) / 2) * zoom;
-  world.y = app.screen.height / 2 - ((minY + effectiveMaxY) / 2) * zoom;
+  const b = networkBounds(network);
+  // Extend the bottom by the 80-unit animation drop so it stays on screen
+  camera.fit({ ...b, maxY: b.maxY + 80 });
 }
 
 function syncRedispatchUI(network) {
