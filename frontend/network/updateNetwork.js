@@ -151,6 +151,8 @@ export function updateNetwork(ctx, network, callbacks) {
   state.uiElements = main.uiElements;
   state.overloadedGfx = main.overloadedGfx;
   state.faultField = main.faultField;
+  state.setElementScale = main.setElementScale;
+  main.setElementScale(state.elementScale ?? 1);
   ctx.redispatchScale?.update(network, settings);
 
   // ── Schedule entrance / exit animations ───────────────────────
@@ -181,7 +183,7 @@ export function updateNetwork(ctx, network, callbacks) {
     if (!mainGfx || !pos) continue;
     // New scene's main node starts at SPLIT_SCALE; animate it back up to 1.0
     mainGfx.scale.set(SPLIT_SCALE);
-    const phantom = makeBNodeContainer(pos.x, pos.y);
+    const phantom = makeBNodeContainer(pos.x, pos.y, state.elementScale ?? 1);
     world.addChild(phantom);
     state.phantoms.push(phantom);
     state.animations.push({

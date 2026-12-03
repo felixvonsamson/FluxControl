@@ -21,12 +21,19 @@ canvas {
     position: fixed;
     bottom: 0;
     left: 0;
-    width: min(40vw, 350px);
-    height: min(40vw, 350px);
+    width: min(26.67vw, 233px);
+    height: min(26.67vw, 233px);
     overflow: hidden;
     border-top: 1px solid rgba(255, 255, 255, 0.12);
     border-right: 1px solid rgba(255, 255, 255, 0.12);
     z-index: 100;
+}
+
+/* No room for an overview on small screens: pinch / drag the board instead. */
+@media (max-width: 768px), (max-height: 500px) {
+    #minimap {
+        display: none;
+    }
 }
 
 /* Level grid items */

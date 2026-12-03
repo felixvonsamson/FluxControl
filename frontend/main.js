@@ -10,6 +10,7 @@ import { applyTransfer, nextPair } from './network/redispatch.js';
 import { initRedispatchScale } from './ui/redispatchScale.js';
 import { restoreGameState } from './tutorialSession.js';
 import { countSwitches } from './switchStats.js';
+import { createCamera, networkBounds, updateBoardElements } from './camera.js';
 
 const MINIMAP_SIZE = 350;
 
@@ -21,7 +22,7 @@ const MINIMAP_SIZE = 350;
 
 // Module-scope so load_level (exported below) can close over them
 // after the async IIFE has finished setup.
-let app, minimapApp, world, ctx, callbacks;
+let app, minimapApp, world, camera, ctx, callbacks;
 
 export function load_level(level) {
   window._dailyMode = false;
@@ -94,6 +95,8 @@ async function loadGuestLevel(levelNum) {
 
   world = new Container();
   app.stage.addChild(world);
+  camera = createCamera(app, world);
+  camera.attachControls(app.canvas);
 
   // ── Minimap PixiJS app ───────────────────────────────────────
   minimapApp = new Application();
@@ -137,9 +140,13 @@ async function loadGuestLevel(levelNum) {
 
   app.ticker.add(() => {
 
+    // Zoom / pan limits (re-applied every frame so window resizes are covered)
+    camera.clamp();
+
     // Smooth camera pan (minimap click)
     if (targetCam) {
-      world.x += (targetCam.x - world.x) * 0.15;
+      targetCam = camera.clampPosition(targetCam.x, targetCam.y); // limits move on resize/zoom
+      world.x +=(targetCam.x - world.x) * 0.15;
       world.y += (targetCam.y - world.y) * 0.15;
       if (Math.abs(world.x - targetCam.x) < 0.5 && Math.abs(world.y - targetCam.y) < 0.5) {
         world.x = targetCam.x;
@@ -184,16 +191,8 @@ async function loadGuestLevel(levelNum) {
     // Fault line (only present while the grid is split)
     state.faultField?.update(Date.now() / 1000 % 3600, world.scale.x);
 
-    // Keep labels / switches / arrows at constant pixel size
-    const inv = 1 / world.scale.x;
-    for (const el of state.uiElements) {
-      if (el._hoverTarget !== undefined) {
-        el._hoverScale += (el._hoverTarget - el._hoverScale) * 0.3;
-        el.scale.set(inv * el._hoverScale);
-      } else {
-        el.scale.set(inv);
-      }
-    }
+    // Size labels / switches for the zoom and place switches along their line
+    updateBoardElements(world, state);
 
     // Minimap viewport rectangle
     if (state.minimapTransform) {
@@ -214,79 +213,6 @@ async function loadGuestLevel(levelNum) {
     }
   });
 
-  // ── Zoom (mouse wheel) ───────────────────────────────────────
-  app.canvas.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    const rect = app.canvas.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    // World point under cursor before zoom
-    const wx = (mouseX - world.x) / world.scale.x;
-    const wy = (mouseY - world.y) / world.scale.y;
-    const factor = Math.exp(-e.deltaY * 0.001);
-    const zoom = Math.max(0.5, Math.min(10, world.scale.x * factor));
-    world.scale.set(zoom);
-    // Shift so the same world point stays under the cursor
-    world.x = mouseX - wx * zoom;
-    world.y = mouseY - wy * zoom;
-  }, { passive: false });
-
-  // ── Pan (pointer drag) ───────────────────────────────────────
-  let dragging = false;
-  let dragMoved = false;
-  let dragStart = { x: 0, y: 0 };
-
-  app.canvas.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    dragMoved = false;
-    dragStart = { x: e.clientX - world.x, y: e.clientY - world.y };
-  });
-  app.canvas.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const nx = e.clientX - dragStart.x;
-    const ny = e.clientY - dragStart.y;
-    // Small threshold so a plain tap doesn't micro-jitter the world
-    if (!dragMoved && Math.abs(nx - world.x) < 3 && Math.abs(ny - world.y) < 3) return;
-    dragMoved = true;
-    world.x = nx;
-    world.y = ny;
-  });
-  app.canvas.addEventListener('pointerup', () => { dragging = false; });
-  app.canvas.addEventListener('pointerleave', () => { dragging = false; });
-
-  // ── Pinch zoom (touch) ───────────────────────────────────────
-  let pinchDist0 = 0;
-  let pinchZoom0 = 1;
-  let pinchCenter = { x: 0, y: 0 };
-
-  app.canvas.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 2) return;
-    e.preventDefault();
-    const [t0, t1] = e.touches;
-    pinchDist0 = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-    pinchZoom0 = world.scale.x;
-    const rect = app.canvas.getBoundingClientRect();
-    const midX = (t0.clientX + t1.clientX) / 2 - rect.left;
-    const midY = (t0.clientY + t1.clientY) / 2 - rect.top;
-    pinchCenter = { x: (midX - world.x) / world.scale.x, y: (midY - world.y) / world.scale.y };
-  }, { passive: false });
-
-  app.canvas.addEventListener('touchmove', (e) => {
-    if (e.touches.length !== 2) return;
-    e.preventDefault();
-    const [t0, t1] = e.touches;
-    const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-    const zoom = Math.max(0.5, Math.min(10, pinchZoom0 * dist / pinchDist0));
-    const rect = app.canvas.getBoundingClientRect();
-    const midX = (t0.clientX + t1.clientX) / 2 - rect.left;
-    const midY = (t0.clientY + t1.clientY) / 2 - rect.top;
-    world.scale.set(zoom);
-    world.x = midX - pinchCenter.x * zoom;
-    world.y = midY - pinchCenter.y * zoom;
-  }, { passive: false });
-
-  app.canvas.addEventListener('touchend', () => { pinchDist0 = 0; });
-
   // ── Minimap click → smooth camera navigate ───────────────────
   minimapApp.canvas.addEventListener('pointerdown', (e) => {
     if (!state.minimapTransform) return;
@@ -297,10 +223,11 @@ async function loadGuestLevel(levelNum) {
     const localY = (e.clientY - rect.top) * (MINIMAP_SIZE / rect.height);
     const worldX = (localX - offsetX) / scale;
     const worldY = (localY - offsetY) / scale;
-    targetCam = {
-      x: app.screen.width / 2 - worldX * world.scale.x,
-      y: app.screen.height / 2 - worldY * world.scale.y,
-    };
+    // Clamped up front so the glide ends where the pan limits allow
+    targetCam = camera.clampPosition(
+      app.screen.width / 2 - worldX * world.scale.x,
+      app.screen.height / 2 - worldY * world.scale.y,
+    );
   });
 
   // ── Daily problem ─────────────────────────────────────────────
@@ -546,24 +473,7 @@ async function loadGuestLevel(levelNum) {
 // ── Helpers (module-scope, close over app/world set in IIFE) ─────
 
 function fitCamera(network) {
-  const nodes = Object.values(network.nodes);
-  const xs = nodes.map(n => n.x);
-  const ys = nodes.map(n => n.y);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  const netW = (maxX - minX) || 1;
-  const netH = (maxY - minY) || 1;
-  const pad = 120;
-  const zoom = Math.min(
-    (app.screen.width - pad * 2) / netW,
-    (app.screen.height - pad * 2) / netH,
-    4,
-  );
-  world.scale.set(zoom);
-  world.x = app.screen.width / 2 - ((minX + maxX) / 2) * zoom;
-  world.y = app.screen.height / 2 - ((minY + maxY) / 2) * zoom;
+  camera.fit(networkBounds(network));
 }
 
 function next_level() {
