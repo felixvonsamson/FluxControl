@@ -8,23 +8,23 @@ import { initRedispatchScale } from './ui/redispatchScale.js';
 import { stashGameState } from './tutorialSession.js';
 
 // ── Tutorial network ──────────────────────────────────────────────────
-// Line limits will be tuned later; for now all 50 (same as game default).
+// Line limits will be tuned later; for now all 100 (same as game default).
 const TUTORIAL_NETWORK_BASE = {
   nodes: {
-    '0': { id: '0', injection: 15, x: 200, y: 150 },
-    '1': { id: '1', injection: 19, x: 400, y: 150 },
-    '2': { id: '2', injection: -84, x: 100, y: 300 },
-    '3': { id: '3', injection: -31, x: 300, y: 300 },
-    '4': { id: '4', injection: 81, x: 500, y: 300 },
+    '0': { id: '0', injection: 30, x: 200, y: 150 },
+    '1': { id: '1', injection: 38, x: 400, y: 150 },
+    '2': { id: '2', injection: -168, x: 100, y: 300 },
+    '3': { id: '3', injection: -62, x: 300, y: 300 },
+    '4': { id: '4', injection: 162, x: 500, y: 300 },
   },
   lines: {
-    'L0-1': { id: 'L0-1', from_node: '0', to_node: '1', flow: 0, limit: 50 },
-    'L0-2': { id: 'L0-2', from_node: '0', to_node: '2', flow: 0, limit: 50 },
-    'L0-3': { id: 'L0-3', from_node: '0', to_node: '3', flow: 0, limit: 50 },
-    'L1-3': { id: 'L1-3', from_node: '1', to_node: '3', flow: 0, limit: 50 },
-    'L1-4': { id: 'L1-4', from_node: '1', to_node: '4', flow: 0, limit: 50 },
-    'L2-3': { id: 'L2-3', from_node: '2', to_node: '3', flow: 0, limit: 50 },
-    'L3-4': { id: 'L3-4', from_node: '3', to_node: '4', flow: 0, limit: 50 },
+    'L0-1': { id: 'L0-1', from_node: '0', to_node: '1', flow: 0, limit: 100 },
+    'L0-2': { id: 'L0-2', from_node: '0', to_node: '2', flow: 0, limit: 100 },
+    'L0-3': { id: 'L0-3', from_node: '0', to_node: '3', flow: 0, limit: 100 },
+    'L1-3': { id: 'L1-3', from_node: '1', to_node: '3', flow: 0, limit: 100 },
+    'L1-4': { id: 'L1-4', from_node: '1', to_node: '4', flow: 0, limit: 100 },
+    'L2-3': { id: 'L2-3', from_node: '2', to_node: '3', flow: 0, limit: 100 },
+    'L3-4': { id: 'L3-4', from_node: '3', to_node: '4', flow: 0, limit: 100 },
   },
   cost: 0,
   redispatch: { cost: 0, unbalance: 0, adjustments: {} },
@@ -33,7 +33,7 @@ const TUTORIAL_NETWORK_BASE = {
 // ── Tutorial steps ────────────────────────────────────────────────────
 const STEPS = [
   { text: 'Welcome! This is a power network. <b class="tut-prod">blue nodes</b> produce electricity, <b class="tut-cons">orange nodes</b> consume it. Power flows through the lines.' },
-  { text: 'The maximal capacity of all lines is 50. Some lines are <b class="tut-congested">congested</b> because they carry more power than their capacity allows. Your goal: redistribute the power so no line exceeds its capacity.' },
+  { text: 'The maximal capacity of all lines is 100. Some lines are <b class="tut-congested">congested</b> because they carry more power than their capacity allows. Your goal: redistribute the power so no line exceeds its capacity.' },
   { text: 'You can reroute power by toggling <b class="tut-switch">switches</b>: the small circles at each end of each line. Try switching this one.' },
   { text: 'Good! When you toggle a switch, that end of the line is moved from the <b>main node</b> to the <b>bypass node</b> (the ring around the main node). Note that electricity is always injected/drawn from the main node, not the bypass node.' },
   { text: 'The main and bypass nodes are <b>completely independent</b> of each other. Power flowing through one does not affect the other. The animation above illustrates this separation. In this case nothing else is connected to the bypass node so you basically disconnected this line.' },

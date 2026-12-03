@@ -129,7 +129,7 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
 
     // Flow label
     const flow = Math.abs(line.flow);
-    const flowText = flow >= 49.5 && flow <= 50.5 ? flow.toFixed(1) : flow.toFixed(0);
+    const flowText = Math.abs(flow - line.limit) <= 0.5 ? flow.toFixed(1) : flow.toFixed(0);
     const flowTextColor = overloaded ? config.colors.chipTextOverload : config.colors.chipText;
     const flowLabel = makeBadge(flowText, flowTextColor, 16);
     flowLabel.x = (from.x + to.x) / 2;
@@ -142,7 +142,7 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
     // Particles
     const effectiveLen = Math.hypot(x2 - x1, y2 - y1) || 1;
     const nParticles = Math.max(1, Math.floor(effectiveLen / 10));
-    const speed = line.flow / effectiveLen * 2;
+    const speed = line.flow / effectiveLen;
     const dotColor = overloaded ? config.colors.overloadDot : config.colors.flowDot;
 
     for (let i = 0; i < nParticles; i++) {
@@ -320,8 +320,8 @@ function addRingParticles(network, nodeId, cx, cy, particleLayer, particles) {
     const a0 = conns[i].angle;
     const arcSpan = span[i];
     const nParticles = Math.max(1, Math.floor(arcLen / 8));
-    // Same flow→speed mapping as line particles: linear speed = flow * 0.02 px/frame.
-    const speed = flow / arcLen * 2;
+    // Same flow→speed mapping as line particles: linear speed = flow * 0.01 px/frame.
+    const speed = flow / arcLen;
     const dotColor = config.colors.flowDot;
 
     for (let j = 0; j < nParticles; j++) {

@@ -11,7 +11,7 @@ import { transferPrice } from '../economy.js';
 // refund when they walk a node back toward its zero); the running total lives
 // on the Confirm button.
 
-const PX_PER_MW = 6;      // drag distance per MW
+const PX_PER_MW = 3;      // drag distance per MW
 const CLAMP_TRAVEL = 56;  // visual clamp of a pan around the resting line
 const W = 320;            // card inner width
 const PAN_W = 140;

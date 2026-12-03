@@ -2,25 +2,25 @@
     "nodes": {
         "0": {
             "id": "0",
-            "injection": 31.0,
+            "injection": 62.0,
             "x": 150.0,
             "y": 250.0
         },
         "1": {
             "id": "1",
-            "injection": 49.0,
+            "injection": 98.0,
             "x": 250.0,
             "y": 150.0
         },
         "2": {
             "id": "2",
-            "injection": -90.0,
+            "injection": -180.0,
             "x": 350.0,
             "y": 250.0
         },
         "3": {
             "id": "3",
-            "injection": 10.0,
+            "injection": 20.0,
             "x": 250.0,
             "y": 350.0
         }
@@ -31,31 +31,31 @@
             "from_node": "0",
             "to_node": "1",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         },
         "L0-3": {
             "id": "L0-3",
             "from_node": "0",
             "to_node": "3",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         },
         "L1-2": {
             "id": "L1-2",
             "from_node": "1",
             "to_node": "2",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         },
         "L2-3": {
             "id": "L2-3",
             "from_node": "2",
             "to_node": "3",
             "flow": 0.0,
-            "limit": 50.0
+            "limit": 100.0
         }
     },
     "cost": 0.0,
-    "tutorial_info": "In this network you can see that the node in the north (49) is producing just under the maximal capacity of one line. Try to switch off one line in order to reroute all the power that goes from the west node (31) toward the south to avoid overloading the line.",
+    "tutorial_info": "In this network you can see that the node in the north (98) is producing just under the maximal capacity of one line. Try to switch off one line in order to reroute all the power that goes from the west node (62) toward the south to avoid overloading the line.",
     "difficulty": "Easy"
 }
