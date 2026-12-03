@@ -15,11 +15,16 @@ const MAX_ZOOM = 10;
 // The fit (and thus the zoom-out limit) never magnifies a tiny network beyond this.
 const FIT_ZOOM_CAP = 4;
 
-// Screen margin (px) around the network at fit, and at the pan limits.
+// Screen margin (px) around the network at fit (the zoom-out limit).
 // Smaller on small screens so phones don't waste most of the board on padding.
 function screenMargin(width, height) {
   return Math.max(40, Math.min(120, Math.min(width, height) * 0.15));
 }
+
+// Zoomed in, the network edge can be panned this far in from the screen edge
+// (as a fraction of the screen size on that axis): far enough to bring the
+// outermost buses clear of the UI panels.
+const PAN_MARGIN_FRACTION = 0.4;
 
 // ── Board element sizing ─────────────────────────────────────────
 //
@@ -106,12 +111,16 @@ export function createCamera(app, world) {
   }
 
   // Allowed range for the world offset on one axis: centred if the network
-  // (plus margins) fits on screen, else the screen may not leave the margins.
+  // (plus fit margins) fits on screen. Zoomed in further, the network edge may
+  // be dragged up to `panMargin` from the screen edge. That margin grows from
+  // the fit margin as the network outgrows the screen, so the view gains
+  // slack gradually instead of jumping as you zoom past the fit.
   function clampAxis(pos, lo, hi, screen, zoom, margin) {
     const span = (hi - lo) * zoom + margin * 2;
     if (span <= screen) return screen / 2 - ((lo + hi) / 2) * zoom;
-    const maxPos = margin - lo * zoom;
-    const minPos = screen - margin - hi * zoom;
+    const panMargin = Math.max(margin, Math.min(screen * PAN_MARGIN_FRACTION, margin + (span - screen) / 2));
+    const maxPos = panMargin - lo * zoom;
+    const minPos = screen - panMargin - hi * zoom;
     return Math.max(minPos, Math.min(maxPos, pos));
   }
 
