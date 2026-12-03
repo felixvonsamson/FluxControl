@@ -50,7 +50,7 @@ export function switchOffset(zoom) {
 
 /**
  * Per-frame update of UI elements: size them for the current zoom and place
- * switches along their line (createNetwork stores `_anchor` and `_dir` on them).
+ * switches along their line (createNetwork stores `_switchBus` and `_switchDir` on them).
  */
 export function updateBoardElements(world, uiElements) {
   const zoom = world.scale.x;
@@ -63,9 +63,9 @@ export function updateBoardElements(world, uiElements) {
     } else {
       el.scale.set(s);
     }
-    if (el._anchor) {
-      el.x = el._anchor.x + el._dir.x * offset;
-      el.y = el._anchor.y + el._dir.y * offset;
+    if (el._switchBus) {
+      el.x = el._switchBus.x + el._switchDir.x * offset;
+      el.y = el._switchBus.y + el._switchDir.y * offset;
     }
   }
 }

@@ -174,10 +174,10 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
         // the distance from the bus depends on the zoom.
         const bus = end === 'from' ? from : to;
         const sign = end === 'from' ? 1 : -1;
-        sw._anchor = { x: bus.x, y: bus.y };
-        sw._dir = { x: nx * sign, y: ny * sign };
-        sw.x = bus.x + sw._dir.x * SWITCH_OFFSET;
-        sw.y = bus.y + sw._dir.y * SWITCH_OFFSET;
+        sw._switchBus = { x: bus.x, y: bus.y };
+        sw._switchDir = { x: nx * sign, y: ny * sign };
+        sw.x = bus.x + sw._switchDir.x * SWITCH_OFFSET;
+        sw.y = bus.y + sw._switchDir.y * SWITCH_OFFSET;
 
         sw.eventMode = 'static';
         sw.cursor = 'pointer';
