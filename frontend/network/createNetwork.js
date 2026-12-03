@@ -98,6 +98,34 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
 
   const lineWidth = overview ? config.sizes.lineWidth * 4 : config.sizes.lineWidth;
 
+  // Board geometry (lines, rings, node dots, particles) is drawn in world
+  // units and can be resized relative to the grid by setElementScale, so it
+  // keeps a sensible screen size at extreme zooms (see camera.js).
+  const segments = [];      // { from, to, nx, ny, fromIsB, toIsB, target, color, particles }
+  const scaledShapes = [];  // display objects whose scale is the element scale
+  const arcParticles = [];  // ring particles: radius follows the ring size
+
+  // (Re)draw every line at element scale `e`, and move line particles onto
+  // the new endpoints (lines to a b-node stop at its ring edge).
+  function drawLines(e) {
+    for (const g of [lineShadowGfx, normalLinesGfx, overloadedGfx, deadLinesGfx]) g.clear();
+    const bOffset = overview ? 0 : config.sizes.ringRadiusOuter * 0.99 * e;
+    for (const seg of segments) {
+      const x1 = seg.from.x + (seg.fromIsB ? seg.nx * bOffset : 0);
+      const y1 = seg.from.y + (seg.fromIsB ? seg.ny * bOffset : 0);
+      const x2 = seg.to.x - (seg.toIsB ? seg.nx * bOffset : 0);
+      const y2 = seg.to.y - (seg.toIsB ? seg.ny * bOffset : 0);
+      if (!overview) {
+        lineShadowGfx.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: (lineWidth + 4) * e, color: config.colors.background });
+      }
+      seg.target.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: lineWidth * e, color: seg.color });
+      for (const p of seg.particles) {
+        p.from.x = x1; p.from.y = y1;
+        p.to.x = x2; p.to.y = y2;
+      }
+    }
+  }
+
   // ── Lines, particles, switches ─────────────────────────────────
   for (const line of Object.values(network.lines)) {
     const from = network.nodes[line.from_node];
@@ -109,22 +137,22 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
     const nx = dx / len;
     const ny = dy / len;
 
-    // Endpoints: shorten to ring edge in main view; go to centre in overview (no ring shown)
+    // Endpoints at the base size: shortened to the ring edge in the main view;
+    // to the centre in the overview (no ring shown). drawLines redraws them.
+    const fromIsB = from.id.includes('b');
+    const toIsB = to.id.includes('b');
     const bOffset = overview ? 0 : config.sizes.ringRadiusOuter * 0.99;
-    const x1 = from.x + (from.id.includes('b') ? nx * bOffset : 0);
-    const y1 = from.y + (from.id.includes('b') ? ny * bOffset : 0);
-    const x2 = to.x - (to.id.includes('b') ? nx * bOffset : 0);
-    const y2 = to.y - (to.id.includes('b') ? ny * bOffset : 0);
+    const x1 = from.x + (fromIsB ? nx * bOffset : 0);
+    const y1 = from.y + (fromIsB ? ny * bOffset : 0);
+    const x2 = to.x - (toIsB ? nx * bOffset : 0);
+    const y2 = to.y - (toIsB ? ny * bOffset : 0);
 
     const overloaded = Math.abs(line.flow) > line.limit;
     const dead = deadNodes.has(line.from_node);
     const target = dead ? deadLinesGfx : overloaded ? overloadedGfx : normalLinesGfx;
     const color = overloaded ? config.colors.lineOverload : config.colors.line;
-
-    if (!overview) {
-      lineShadowGfx.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: lineWidth + 4, color: config.colors.background });
-    }
-    target.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: lineWidth, color });
+    const seg = { from, to, nx, ny, fromIsB, toIsB, target, color, particles: [] };
+    segments.push(seg);
 
     if (overview) continue;
 
@@ -154,14 +182,17 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
       gfx.x = x1 + (x2 - x1) * t0;
       gfx.y = y1 + (y2 - y1) * t0;
 
-      particles.push({
+      const particle = {
         gfx,
         from: { x: x1, y: y1 },
         to: { x: x2, y: y2 },
         t: t0,
         speed,
         color: dotColor,
-      });
+      };
+      particles.push(particle);
+      seg.particles.push(particle);
+      scaledShapes.push(gfx);
     }
 
     // Switches
@@ -197,11 +228,18 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
     const bCont = makeBNodeContainer(node.x, node.y);
     bNodeLayer.addChild(bCont);
     bNodeContainers[id] = bCont;
+    scaledShapes.push(bCont.ring);  // bCont's own scale is the entrance animation
     if (deadNodes.has(id)) bCont.alpha = DEAD_ALPHA;
 
     // Particles that travel around the ring between connection points,
     // each arc at a speed matching the bus current flowing through it.
+    const before = particles.length;
     addRingParticles(network, id, node.x, node.y, ringParticleLayer, particles);
+    for (const p of particles.slice(before)) {
+      p.baseRadius = p.radius;
+      arcParticles.push(p);
+      scaledShapes.push(p.gfx);
+    }
   }
 
   // ── Regular nodes ──────────────────────────────────────────────
@@ -211,10 +249,14 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
     const color = node.injection >= 0 ? config.colors.nodeProd : config.colors.nodeCons;
     const gfx = new Graphics();
     gfx.circle(0, 0, config.sizes.nodeRadius).fill(color);
-    gfx.x = node.x;
-    gfx.y = node.y;
     mainNodeGraphics[id] = gfx;
     if (!overview && network.nodes[id + 'b']) gfx.scale.set(SPLIT_SCALE);
+    // The holder carries the element scale; gfx's own scale is the split animation.
+    const holder = new Container();
+    holder.x = node.x;
+    holder.y = node.y;
+    holder.addChild(gfx);
+    scaledShapes.push(holder);
 
     if (!overview) {
       gfx.eventMode = 'static';
@@ -224,7 +266,7 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
         else if (mode === 'redispatch') callbacks.onRedispatchSelect?.(node.id);
       });
     }
-    nodeLayer.addChild(gfx);
+    nodeLayer.addChild(holder);
 
     if (overview) continue;
 
@@ -241,9 +283,7 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
         const ring = new Graphics();
         ring.circle(0, 0, config.sizes.nodeRadius + 5)
           .stroke({ width: 3, color: config.colors.redispatch });
-        ring.x = node.x;
-        ring.y = node.y;
-        nodeLayer.addChild(ring);
+        holder.addChild(ring);
       }
 
       const adj = network.redispatch?.adjustments?.[id];
@@ -257,7 +297,19 @@ export function createNetwork(mode, network, callbacks = {}, overview = false, v
     }
   }
 
-  return { container, particles, uiElements, overloadedGfx, bNodeContainers, mainNodeGraphics, faultField };
+  drawLines(1);
+
+  // Resize the board geometry relative to the grid (1 = base size).
+  let elementScale = 1;
+  function setElementScale(e) {
+    if (overview || e === elementScale) return;
+    elementScale = e;
+    drawLines(e);
+    for (const obj of scaledShapes) obj.scale.set(e);
+    for (const p of arcParticles) p.radius = p.baseRadius * e;
+  }
+
+  return { container, particles, uiElements, overloadedGfx, bNodeContainers, mainNodeGraphics, faultField, setElementScale };
 }
 
 
@@ -409,15 +461,17 @@ function makeSwitch(isB, reconnecting = false) {
 }
 
 // ── B-node ring factory (used by createNetwork + phantom animations) ─
-export function makeBNodeContainer(x, y) {
+export function makeBNodeContainer(x, y, elementScale = 1) {
   const ringW = config.sizes.ringRadiusOuter - config.sizes.ringRadiusInner;
   const ringMid = (config.sizes.ringRadiusOuter + config.sizes.ringRadiusInner) / 2;
   const g = new Graphics();
   g.circle(0, 0, ringMid).stroke({ width: ringW, color: config.colors.line });
+  g.scale.set(elementScale);
   const c = new Container();
   c.x = x;
   c.y = y;
   c.addChild(g);
+  c.ring = g;  // the container's scale animates; the ring's scale is the element scale
   return c;
 }
 

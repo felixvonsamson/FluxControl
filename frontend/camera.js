@@ -28,6 +28,21 @@ const PAN_MARGIN_FRACTION = 0.4;
 
 // ── Board element sizing ─────────────────────────────────────────
 //
+// Board geometry (node dots, b-node rings, line widths, flow particles) is
+// drawn in world units, so between ELEMENT_MIN_ZOOM and ELEMENT_MAX_ZOOM it
+// scales exactly with the grid. Outside that range it is held at its screen
+// size, as in the iOS app (BoardMetrics.zoom): zoomed out, nodes stay
+// visible instead of shrinking to dots; zoomed in, they stop growing and
+// leave room between them. Both limits sit outside the usual desktop fit
+// zooms, so the fitted view on desktop is unchanged.
+const ELEMENT_MIN_ZOOM = 1;
+const ELEMENT_MAX_ZOOM = 4;
+
+/** Size of board geometry relative to the grid at `zoom` (1 = base size). */
+export function elementScale(zoom) {
+  return Math.max(ELEMENT_MIN_ZOOM, Math.min(ELEMENT_MAX_ZOOM, zoom)) / zoom;
+}
+
 // Labels, badges and switches are drawn at a fixed pixel size at normal
 // zooms. Zoomed far out (phones, big networks) they shrink with the camera,
 // down to a legibility floor, instead of dwarfing the nodes they label.
@@ -39,29 +54,37 @@ export function uiScale(zoom) {
   return Math.max(UI_MIN_SCALE, Math.min(1, zoom / UI_FULL_SIZE_ZOOM));
 }
 
-// Switch markers sit SWITCH_OFFSET world units from their bus centre when
-// zoomed in, so they move with the grid. Zoomed out, that distance would
-// shrink below the switch's own pixel size and the switch would cover the
-// bus; instead it is held at a fixed screen clearance beyond the bus edge
-// (as on iOS, where switch placement is in screen space).
+// Switch markers sit SWITCH_OFFSET (× the element scale) from their bus
+// centre, so they keep their place relative to the bus as it resizes. Zoomed
+// out, that distance would shrink below the switch's own pixel size and the
+// switch would cover the bus; instead it is held at a fixed screen clearance
+// beyond the bus edge (as on iOS, where switch placement is in screen space).
 export const SWITCH_OFFSET = 15;
 const SWITCH_CLEARANCE_PX = 18; // switch radius + its outline + a small gap
 
 /** Distance (world units) from a bus centre to its switch markers. */
 export function switchOffset(zoom) {
-  const busEdge = config.sizes.ringRadiusOuter;
-  return Math.max(SWITCH_OFFSET, busEdge + (SWITCH_CLEARANCE_PX * uiScale(zoom)) / zoom);
+  const e = elementScale(zoom);
+  const busEdge = config.sizes.ringRadiusOuter * e;
+  return Math.max(SWITCH_OFFSET * e, busEdge + (SWITCH_CLEARANCE_PX * uiScale(zoom)) / zoom);
 }
 
 /**
- * Per-frame update of UI elements: size them for the current zoom and place
- * switches along their line (createNetwork stores `_switchBus` and `_switchDir` on them).
+ * Per-frame update for the current zoom: resize the board geometry, size the
+ * UI elements, and place switches along their line (createNetwork stores
+ * `_switchBus` and `_switchDir` on them).
+ *
+ * @param {object} state  { uiElements, setElementScale } from updateNetwork;
+ *   `elementScale` is written back for phantom rings built later.
  */
-export function updateBoardElements(world, uiElements) {
+export function updateBoardElements(world, state) {
   const zoom = world.scale.x;
+  state.elementScale = elementScale(zoom);
+  state.setElementScale?.(state.elementScale);
+
   const s = uiScale(zoom) / zoom;
   const offset = switchOffset(zoom);
-  for (const el of uiElements) {
+  for (const el of state.uiElements) {
     if (el._hoverTarget !== undefined) {
       el._hoverScale += (el._hoverTarget - el._hoverScale) * 0.3;
       el.scale.set(s * el._hoverScale);

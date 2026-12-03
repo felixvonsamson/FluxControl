@@ -377,29 +377,30 @@ function updateAndRender() {
     camera.clamp();
 
     // Size labels / switches for the zoom and place switches along their line
-    updateBoardElements(world, state.uiElements);
+    updateBoardElements(world, state);
 
     // ── Tutorial highlight overlay ─────────────────────────────
     tutHighlightGfx.clear();
     const c = getCtrl();
     const pulse = 0.25 + 0.25 * Math.sin(Date.now() * 0.005);
     const net = getNetwork();
+    const hs = state.elementScale ?? 1; // highlights follow the node size
 
     // Highlight specific switches with pulsing green circles
     if (c.highlightSwitches?.length && net) {
       for (const swId of c.highlightSwitches) {
         const pos = getSwitchPos(net, swId);
         if (!pos) continue;
-        tutHighlightGfx.circle(pos.x, pos.y, 12).fill({ color: 0x34d399, alpha: pulse });
-        tutHighlightGfx.circle(pos.x, pos.y, 7).fill({ color: 0x34d399, alpha: pulse * 0.6 });
+        tutHighlightGfx.circle(pos.x, pos.y, 12 * hs).fill({ color: 0x34d399, alpha: pulse });
+        tutHighlightGfx.circle(pos.x, pos.y, 7 * hs).fill({ color: 0x34d399, alpha: pulse * 0.6 });
       }
     }
 
     // Highlight node with pulsing green ring
     if (c.highlightNode && net?.nodes[c.highlightNode]) {
       const node = net.nodes[c.highlightNode];
-      tutHighlightGfx.circle(node.x, node.y, 18).fill({ color: 0x34d399, alpha: pulse });
-      tutHighlightGfx.circle(node.x, node.y, 12).fill({ color: 0x34d399, alpha: pulse * 0.6 });
+      tutHighlightGfx.circle(node.x, node.y, 18 * hs).fill({ color: 0x34d399, alpha: pulse });
+      tutHighlightGfx.circle(node.x, node.y, 12 * hs).fill({ color: 0x34d399, alpha: pulse * 0.6 });
     }
 
   });

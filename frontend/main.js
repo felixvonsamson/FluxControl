@@ -192,7 +192,7 @@ async function loadGuestLevel(levelNum) {
     state.faultField?.update(Date.now() / 1000 % 3600, world.scale.x);
 
     // Size labels / switches for the zoom and place switches along their line
-    updateBoardElements(world, state.uiElements);
+    updateBoardElements(world, state);
 
     // Minimap viewport rectangle
     if (state.minimapTransform) {
